@@ -5,9 +5,10 @@ A simple habit tracker that runs in your browser. No sign up, no install, no ser
 ## Screenshots
 
 <p align="center">
-  <img src="screenshot-mobile.png" width="250" alt="Home screen on a phone with the Quick Overview and habit list">
-  <img src="screenshot-add-habit.png" width="250" alt="Add a habit screen with a weekly goal">
-  <img src="screenshot-emoji-picker.png" width="250" alt="Emoji picker with category tabs">
+  <img src="screenshot-mobile.png" width="190" alt="Home screen on a phone with the Quick Overview and habit list">
+  <img src="screenshot-add-habit.png" width="190" alt="Add a habit screen with a weekly goal">
+  <img src="screenshot-emoji-picker.png" width="190" alt="Emoji picker with category tabs">
+  <img src="screenshot-calendar.png" width="190" alt="Calendar showing the days a habit was completed">
 </p>
 
 ![Desktop view of the habit tracker](screenshot-desktop.png)
@@ -26,6 +27,7 @@ A simple habit tracker that runs in your browser. No sign up, no install, no ser
   - Consistency: the percentage of days this month with at least one habit completed.
   - Streaks: how many streaks are active, plus your best one.
 - **Progress on every habit.** See how many days or times you have completed this week or month.
+- **Habit calendar.** Tap a habit's icon to see a calendar of the days you completed it. You can go back to earlier months.
 - **Check off past days.** Use the day picker at the top to log a day you missed. Future days are locked.
 - **Emoji picker.** Choose from categories like Health, Food, Fitness and Mind, or search by keyword.
 - **Completed habits move to the bottom.** Habits are grouped as daily, then weekly, then monthly.
