@@ -79,6 +79,23 @@
 		.emoji.c1 { background:var(--orange); }
 		.emoji.c2 { background:var(--gold); }
 		.emoji.c3 { background:var(--primary); }
+		.habit .emoji { padding:0; border:0; cursor:pointer; }
+		.habit .emoji:hover { filter:brightness(.94); }
+		.cal-head { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+		.cal-head .emoji { width:44px; height:44px; font-size:1.4rem; }
+		.cal-head-text { min-width:0; }
+		.cal-head-text h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+		.cal-head-text p { font-size:.85rem; }
+		.cal-nav { display:flex; align-items:center; justify-content:space-between; margin:0 0 10px; }
+		.cal-nav button:disabled { opacity:.35; cursor:default; }
+		.cal-weekdays, .cal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:4px; }
+		.cal-weekdays { margin-bottom:4px; text-align:center; color:var(--muted); font-size:.7rem; font-weight:700; }
+		.cal-day { aspect-ratio:1; display:flex; align-items:center; justify-content:center; border-radius:50%; font-size:.85rem; color:var(--text); }
+		.cal-day.blank { visibility:hidden; }
+		.cal-day.future { color:var(--nav-disabled); }
+		.cal-day.today { box-shadow:inset 0 0 0 2px var(--primary); }
+		.cal-day.done { background:var(--primary); color:#fff; font-weight:700; }
+		.cal-summary { margin:12px 0 14px; text-align:center; color:var(--muted); font-size:.9rem; }
 		.manage-list { display:grid; gap:8px; max-height:50vh; overflow:auto; margin-top:14px; }
 		.manage-row { display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--primary-pale); padding:10px 12px; border-radius:12px; }
 		.manage-row .emoji { width:38px; height:38px; font-size:1.2rem; }
@@ -174,6 +191,7 @@
 	<div class="toast" id="toast"></div>
 
 	<dialog id="habitDialog"><h2 id="dialogTitle">Add a habit</h2><form id="habitForm"><div class="field">Emoji<div class="emoji-picker"><button type="button" class="emoji-trigger" id="emojiTrigger" aria-label="Choose an emoji" aria-expanded="false">➕</button><div class="emoji-panel" id="emojiPanel" hidden><input class="emoji-search" id="emojiSearch" placeholder="Search emojis" aria-label="Search emojis" /><div class="emoji-title" id="emojiTitle"></div><div class="emoji-options" id="emojiOptions"></div><div class="emoji-tabs" id="emojiTabs" role="tablist"></div></div><input type="hidden" id="habitEmoji" value="" required /></div></div><label>Habit name<input id="habitName" required maxlength="60" placeholder="e.g. Read for 20 minutes" /></label><label>Note<input id="habitNote" maxlength="80" placeholder="Optional note" /></label><fieldset><legend>Frequency</legend><span class="error" id="frequencyError" role="alert"></span></fieldset><div class="form-actions"><button type="button" class="danger" id="deleteHabitBtn" hidden>Delete</button><button type="button" class="cancel" id="cancelBtn">Cancel</button><button class="primary" id="saveHabitBtn">Add habit</button></div></form></dialog>
+	<dialog id="calendarDialog"><div class="cal-head"><span class="emoji" id="calEmoji" aria-hidden="true"></span><div class="cal-head-text"><h2 id="calName"></h2><p id="calMeta"></p></div></div><div class="cal-nav"><button type="button" class="week-nav" id="calPrev" aria-label="Previous month">‹</button><strong id="calTitle"></strong><button type="button" class="week-nav" id="calNext" aria-label="Next month">›</button></div><div class="cal-weekdays" aria-hidden="true"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div><div class="cal-grid" id="calGrid"></div><p class="cal-summary" id="calSummary"></p><div class="form-actions"><button type="button" class="cancel" id="calCloseBtn">Close</button></div></dialog>
 	<dialog id="manageDialog"><h2>Manage Habits</h2><div class="manage-list" id="manageList"></div><div class="form-actions"><button type="button" class="cancel" id="manageCloseBtn">Close</button></div></dialog>
 	<script>
 		const key='habit-tracker-data';
@@ -353,7 +371,7 @@
 				const periodWord=h.frequencyType==='Weekly'?'week':'month';
 				progressHtml=`<div class="habit-meta"><span>${count} of ${target} this ${periodWord}</span></div><div class="progress"><i style="width:${pct}%"></i></div>`;
 			}
-			return `<article class="card habit ${done?'done':''}"><span class="emoji c${h.colorIndex??0}" aria-hidden="true">${escapeHtml(h.emoji||'✅')}</span><div class="habit-content"><div class="habit-heading"><h3>${escapeHtml(h.name)}</h3><span class="streak"><span class="fire ${h.justCompletedDate===dateKeyStr?'fire-pop':''}">🔥</span> ${h.streak||0}</span></div>${progressHtml}</div><button class="check" data-id="${h.id}" aria-label="Mark ${h.name} complete" ${future?'disabled':''}>${done?'✓':''}</button></article>`;
+			return `<article class="card habit ${done?'done':''}"><button type="button" class="emoji c${h.colorIndex??0}" data-calendar="${h.id}" aria-label="View calendar for ${escapeHtml(h.name)}" title="View calendar">${escapeHtml(h.emoji||'✅')}</button><div class="habit-content"><div class="habit-heading"><h3>${escapeHtml(h.name)}</h3><span class="streak"><span class="fire ${h.justCompletedDate===dateKeyStr?'fire-pop':''}">🔥</span> ${h.streak||0}</span></div>${progressHtml}</div><button class="check" data-id="${h.id}" aria-label="Mark ${h.name} complete" ${future?'disabled':''}>${done?'✓':''}</button></article>`;
 		}
 		habits.forEach(recalculateStreak);
 		function render(){
@@ -369,6 +387,8 @@
 		}
 		function escapeHtml(s){return s.replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));}
 		function handleHabitClick(e){
+			const calBtn=e.target.closest('[data-calendar]');
+			if(calBtn){openCalendar(Number(calBtn.dataset.calendar)); return;}
 			const id=Number(e.target.dataset.id),h=habits.find(x=>x.id===id); if(!h)return;
 			const date=selectedDate; if(date>todayKey())return;
 			const wasDone=h.history.includes(date);
@@ -462,6 +482,46 @@
 		document.addEventListener('click',e=>{const path=e.composedPath(); if(!settingsMenu.hidden && !path.includes(settingsMenu) && !path.includes(settingsBtn))closeSettingsMenu();});
 		document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSettingsMenu();});
 		$('#addBtn').onclick=()=>{closeSettingsMenu(); openHabitDialog();};
+
+		// ---- Habit calendar ----
+		let calendarHabitId=null, calendarMonth=null;
+		function openCalendar(id){
+			const h=habits.find(x=>x.id===id); if(!h)return;
+			calendarHabitId=id;
+			const t=new Date(`${todayKey()}T12:00:00`);
+			calendarMonth=new Date(t.getFullYear(),t.getMonth(),1,12);
+			renderCalendar();
+			$('#calendarDialog').showModal();
+		}
+		function renderCalendar(){
+			const h=habits.find(x=>x.id===calendarHabitId); if(!h)return;
+			const first=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth(),1,12);
+			const daysInMonth=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+			const lead=(first.getDay()+6)%7; // weeks start on Monday
+			const today=todayKey();
+			let cells='', completed=0;
+			for(let i=0;i<lead;i++)cells+='<span class="cal-day blank"></span>';
+			for(let day=1;day<=daysInMonth;day++){
+				const key=localDateKey(new Date(first.getFullYear(),first.getMonth(),day,12));
+				const isDone=h.history.includes(key);
+				if(isDone)completed++;
+				cells+=`<span class="cal-day ${isDone?'done':''} ${key===today?'today':''} ${key>today?'future':''}"${isDone?' aria-label="Completed"':''}>${day}</span>`;
+			}
+			const unit=h.frequencyType==='Weekly'?'weeks':h.frequencyType==='Monthly'?'months':'days';
+			const schedule=h.frequencyType==='Daily'?'Every day':`${h.target} times per ${h.frequencyType==='Weekly'?'week':'month'}`;
+			const t=new Date(`${today}T12:00:00`);
+			$('#calEmoji').className='emoji c'+(h.colorIndex??0);
+			$('#calEmoji').textContent=h.emoji||'✅';
+			$('#calName').textContent=h.name;
+			$('#calMeta').textContent=`${schedule} · 🔥 ${h.streak||0} ${unit}`;
+			$('#calTitle').textContent=formatDate(first,{month:'long',year:'numeric'});
+			$('#calGrid').innerHTML=cells;
+			$('#calSummary').textContent=`${completed} ${completed===1?'day':'days'} completed in ${formatDate(first,{month:'long'})}`;
+			$('#calNext').disabled=(first.getFullYear()*12+first.getMonth())>=(t.getFullYear()*12+t.getMonth());
+		}
+		$('#calPrev').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()-1,1,12); renderCalendar();};
+		$('#calNext').onclick=()=>{calendarMonth=new Date(calendarMonth.getFullYear(),calendarMonth.getMonth()+1,1,12); renderCalendar();};
+		$('#calCloseBtn').onclick=()=>$('#calendarDialog').close();
 
 		// ---- Manage Habits ----
 		function renderManageList(){
